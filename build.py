@@ -54,6 +54,24 @@ def main():
     if not (hids_dir / "hids_client.c").exists():
         shutil.copy2(hids_dir / "hids_host.c", hids_dir / "hids_client.c")
         shutil.copy2(hids_dir / "hids_host.h", hids_dir / "hids_client.h")
+    # Pairing mode must change allowlist enforcement for this boot only. The
+    # upstream setter persists its value, so add a runtime-only setter to stage.
+    allowlist_c = tree / "src/components/bluepad32/bt/uni_bt_allowlist.c"
+    allowlist_h = tree / "src/components/bluepad32/include/bt/uni_bt_allowlist.h"
+    c_text = allowlist_c.read_text()
+    h_text = allowlist_h.read_text()
+    if "uni_bt_allowlist_set_enabled_runtime" not in c_text:
+        marker = "void uni_bt_allowlist_init(void) {"
+        if marker not in c_text:
+            raise SystemExit("Bluepad32 allowlist implementation changed; inspect runtime pairing integration")
+        c_text = c_text.replace(marker, "void uni_bt_allowlist_set_enabled_runtime(bool enabled) {\n    enforced = enabled;\n}\n\n" + marker)
+        allowlist_c.write_text(c_text)
+    if "uni_bt_allowlist_set_enabled_runtime" not in h_text:
+        marker = "void uni_bt_allowlist_set_enabled(bool enabled);"
+        if marker not in h_text:
+            raise SystemExit("Bluepad32 allowlist API changed; inspect runtime pairing integration")
+        h_text = h_text.replace(marker, marker + "\nvoid uni_bt_allowlist_set_enabled_runtime(bool enabled);")
+        allowlist_h.write_text(h_text)
     example = tree / "examples/pico_w"
     custom = example / "wii_pico_hid"
     shutil.copytree(ROOT / "firmware", custom)

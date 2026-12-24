@@ -35,12 +35,14 @@ timing, enumeration on a Wii, and gameplay have not been hardware-tested.
 * Do not delete bonding keys at startup. Assign the first available player
   slot when a controller becomes ready. No persistent player-to-address
   mapping, so power-cycle/reconnection order may alter player numbers.
-* The two physical devices are the target; Bluepad32 may discover other
-  compatible controllers too. This is not a restricted two-address allowlist.
-  Pair only the desired controllers during this prototype. Slots are marked
-  connected after the first valid gamepad report, and cleared on Bluetooth
-  disconnect. There is no arbitrary idle timeout because HID controllers may
-  only send changes.
+* BOOTSEL must be held for two seconds after the firmware has started to open
+  a 60-second pairing window. The LED blinks while that window is open. New
+  controller addresses accepted during pairing are saved in Bluepad32's
+  persistent allowlist. Outside pairing mode only allowlisted controllers can
+  connect. Existing bonds and allowlist entries are retained across restarts.
+  Slots are marked connected after the first valid gamepad report, and cleared
+  on Bluetooth disconnect. There is no arbitrary idle timeout because HID
+  controllers may only send changes.
 
 ## Build on Linux
 
@@ -97,9 +99,12 @@ successful builds. Do not flash a stale UF2 if the current build fails.
 3. Disconnect it from the computer and plug the same USB data cable into the
    original Wii. For initial testing use Nintendont with games on SD, leaving
    other USB devices unplugged.
-4. Turn on Bluetooth-capable Xbox controller 1, hold its pairing button until
-   it flashes rapidly and wait for the connection. Repeat for controller 2.
-   The Pico's LED should illuminate when at least one gamepad has sent input.
+4. After the firmware starts, hold BOOTSEL for two seconds. The LED should
+   blink to show the 60-second pairing window. Turn on Bluetooth-capable Xbox
+   controller 1, hold its pairing button until it flashes rapidly and wait for
+   the connection. Pair controller 2 during the same window if desired.
+   The LED stops blinking when the pairing window closes and illuminates while
+   at least one gamepad has sent input.
 5. Start Nintendont with the Wii Remote and launch a locally owned GameCube
    game. Enable USB/HID controller support if the installed Nintendont version
    exposes that option; set Native Control off and MaxPads to at least 2 if
